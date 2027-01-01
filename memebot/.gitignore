@@ -1,0 +1,4 @@
+state.json
+state.json.tmp
+trades.csv
+__pycache__/
