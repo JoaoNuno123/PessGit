@@ -3,8 +3,8 @@
   "initial_cash_usd": 1000,
   "poll_seconds": 20,
 
-  "min_liquidity_usd": 50000,
-  "min_volume_h1_usd": 50000,
+  "min_liquidity_usd": 10000,
+  "min_volume_h1_usd": 10000,
   "min_age_hours": 1,
   "max_age_hours": 72,
   "min_change_m5_pct": 2,
