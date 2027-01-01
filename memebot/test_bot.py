@@ -141,6 +141,15 @@ class BotTest(unittest.TestCase):
         self.step()
         self.assertEqual(self.new_bot().state, self.bot.state)
 
+    def test_dashboard(self):
+        evil = {"address": "TOK", "symbol": "<script>x</script>"}
+        self.step(baseToken=evil)
+        page = (self.dir / "dashboard.html").read_text(encoding="utf-8")
+        self.assertNotIn("<script", page)
+        self.assertIn("comprada", page)
+        self.step(priceUsd="0.0008", baseToken=evil)
+        self.assertIn("stop loss", (self.dir / "dashboard.html").read_text(encoding="utf-8"))
+
 
 class MarketTest(unittest.TestCase):
     def test_rugcheck_and_candidates(self):

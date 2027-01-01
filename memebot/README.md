@@ -15,6 +15,9 @@ python3 bot.py report       # resultados
 python3 -m unittest         # testes
 ```
 
+Com o bot a correr, abre `dashboard.html` no browser para veres o painel. Atualiza-se
+sozinho.
+
 O estado fica em `state.json` e o histórico em `trades.csv`. Para recomeçar do
 zero, apaga os dois.
 

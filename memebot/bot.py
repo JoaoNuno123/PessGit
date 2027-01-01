@@ -17,6 +17,8 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
+import dashboard
+
 HERE = Path(__file__).resolve().parent
 DEX = "https://api.dexscreener.com"
 RUGCHECK = "https://api.rugcheck.xyz/v1"
@@ -134,6 +136,8 @@ class Bot:
         self.cfg, self.market, self.clock = cfg, market, clock
         self.state_file = Path(folder) / "state.json"
         self.trades_file = Path(folder) / "trades.csv"
+        self.dashboard_file = Path(folder) / "dashboard.html"
+        self.scan = []  # resultado da última procura, para o painel
         if self.state_file.exists():
             self.state = json.loads(self.state_file.read_text(encoding="utf-8"))
         else:
@@ -248,6 +252,7 @@ class Bot:
 
     def find_entries(self):
         now = self.clock()
+        self.scan = []
         self.state["cooldown"] = {t: u for t, u in self.state["cooldown"].items() if u > now}
         if not self.can_open():
             return
@@ -261,8 +266,14 @@ class Bot:
             if token in tokens and (token not in best or liq > best[token][0]):
                 best[token] = (liq, pair)
 
-        good = [(t, p) for t, (_, p) in best.items()
-                if reject_reason(p, self.cfg, now) is None]
+        good, scan = [], {}
+        for token, (liq, pair) in best.items():
+            why = reject_reason(pair, self.cfg, now)
+            scan[token] = {"symbol": pair["baseToken"].get("symbol", "?"), "liq": liq,
+                           "why": why or "passou os filtros"}
+            if why is None:
+                good.append((token, pair))
+        self.scan = list(scan.values())
         good.sort(key=lambda x: num(x[1]["volume"]["h1"]), reverse=True)
         for token, pair in good:
             if not self.can_open():
@@ -273,7 +284,9 @@ class Bot:
                 ok, why = False, f"RugCheck indisponível: {e}"
             if ok:
                 self.buy(token, pair)
+                scan[token]["why"] = "comprada"
             else:
+                scan[token]["why"] = why
                 print(f"  rejeitado {pair['baseToken'].get('symbol', '?')}: {why}")
 
     def cycle(self):
@@ -284,6 +297,10 @@ class Bot:
             except Exception as e:
                 print(f"  erro em {step.__name__}: {e}")
         self.save()
+        try:
+            self.dashboard_file.write_text(dashboard.render(self), encoding="utf-8")
+        except Exception as e:  # o painel nunca pode parar o bot
+            print(f"  erro no painel: {e}")
 
     def save(self):
         tmp = self.state_file.with_suffix(".json.tmp")
@@ -318,6 +335,7 @@ def main():
     if args.command == "report":
         return bot.report()
     print("SIMULAÇÃO: preços reais, dinheiro fictício. Ctrl+C para parar.")
+    print(f"Painel: abre {bot.dashboard_file} no browser.")
     try:
         while True:
             bot.cycle()
